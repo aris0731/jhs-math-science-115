@@ -1,0 +1,81 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Sync web bundle into ios/web and generate Xcode project
+        run: |
+          rm -rf ios/web
+          cp -R web ios/web
+          cd ios
+          xcodegen generate
+
+      - name: Build unsigned iOS Release .app (arm64)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project MathScience115.xcodeproj \
+            -scheme MathScience115 \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package Payload into .ipa
+        run: |
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/MathScience115.app"
+          test -f "$APP_PATH/MathScience115"
+          test -f "$APP_PATH/web/index.html"
+          mkdir -p ipa_out/Payload
+          cp -R "$APP_PATH" ipa_out/Payload/
+          cd ipa_out
+          zip -r -y "../115MathScience.ipa" Payload
+          cp "../115MathScience.ipa" "../115國中數理錯題本與測驗.ipa"
+          ls -lh "../115MathScience.ipa"
+
+      - name: Upload IPA as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 115MathScience-iOS-IPA
+          path: |
+            115MathScience.ipa
+            115國中數理錯題本與測驗.ipa
+
+      - name: Publish IPA to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v115-latest
+          name: "115學年度 國中數理錯題本與互動測驗 (iOS IPA)"
+          body: |
+            ## 📱 115學年度 國中數學／理化錯題本與互動測驗 App (iOS `.ipa`)
+
+            - 內建 **202 題** 115 學年度（108 課綱）數學 101 題＋理化 101 題（含翰林／康軒／南一分版本段考題庫）
+            - 內建 **♾️ 28 大數理智慧動態出題引擎**（可一次刷 20／30／50 題不重複）
+            - 完整支援 **離線使用**、**艾賓浩斯記憶曲線**、**Apple Pencil 手寫草稿板**、**拍照收錄錯題**、**AirPrint 列印考卷** 與 **iOS 檔案 App 備份**
+
+            ### 安裝方式（未簽署 `.ipa`）
+            下載下方 `115MathScience.ipa` 後，使用 **AltStore**、**SideStore**、**Sideloadly** 或 **TrollStore** 安裝至 iPhone / iPad 即可。
+          files: |
+            115MathScience.ipa
+            115國中數理錯題本與測驗.ipa
+          make_latest: true

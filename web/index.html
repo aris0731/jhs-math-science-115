@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>115學年度 國中數學／理化錯題本與互動測驗 App</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="數理錯題本" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <div class="brand" onclick="App.switchTab('dashboard')" role="button" tabindex="0">
+        <div class="brand-logo" aria-hidden="true">√x</div>
+        <div class="brand-text">
+          <div class="brand-title">115學年度 國中數理錯題本與測驗</div>
+          <div class="brand-sub">108課綱 數學 (7上~9下) × 理化 (8上~9下) ‧ 艾賓浩斯記憶排程</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button id="countdown-pill" class="countdown-pill" onclick="App.switchTab('settings')" title="點擊設定段考或會考倒數">
+          ⏳ 載入中...
+        </button>
+        <button class="icon-btn" onclick="Scratchpad.openModal()" title="開啟手寫計算草稿板">
+          ✍️ <span class="hide-sm">草稿板</span>
+        </button>
+        <button id="theme-toggle-btn" class="icon-btn" onclick="App.toggleTheme()" title="切換深色／淺色模式">
+          🌙
+        </button>
+        <button class="icon-btn" onclick="App.openLanModal()" title="手機／平板連線與離線安裝">
+          📱 <span class="hide-sm">手機連線</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Primary Nav -->
+    <nav class="desktop-nav" aria-label="主導覽">
+      <button class="dnav-btn active" data-tab="dashboard" onclick="App.switchTab('dashboard')">📊 學習儀表板</button>
+      <button class="dnav-btn" data-tab="mistakes" onclick="App.switchTab('mistakes')">
+        📓 錯題本 <span id="nav-due-badge" class="nav-badge" style="display:none;">0</span>
+      </button>
+      <button class="dnav-btn" data-tab="bank" onclick="App.switchTab('bank')">📚 完整題庫</button>
+      <button class="dnav-btn" data-tab="quiz" onclick="App.switchTab('quiz')">⚡ 互動測驗</button>
+      <button class="dnav-btn" data-tab="formulas" onclick="App.switchTab('formulas')">📐 公式與驗算工具</button>
+      <button class="dnav-btn" data-tab="settings" onclick="App.switchTab('settings')">⚙️ 設定與課綱</button>
+    </nav>
+  </header>
+
+  <!-- Main SPA View -->
+  <main id="app-main" class="app-main no-print"></main>
+
+  <!-- Bottom Tab Navigation (Mobile / Tablet) -->
+  <nav class="bottom-nav no-print" aria-label="行動導覽">
+    <button class="bnav-btn active" data-tab="dashboard" onclick="App.switchTab('dashboard')">
+      <span class="bnav-icon">📊</span><span>儀表板</span>
+    </button>
+    <button class="bnav-btn" data-tab="mistakes" onclick="App.switchTab('mistakes')">
+      <span class="bnav-icon">📓</span><span>錯題本</span>
+    </button>
+    <button class="bnav-btn" data-tab="bank" onclick="App.switchTab('bank')">
+      <span class="bnav-icon">📚</span><span>題庫</span>
+    </button>
+    <button class="bnav-btn" data-tab="quiz" onclick="App.switchTab('quiz')">
+      <span class="bnav-icon">⚡</span><span>測驗</span>
+    </button>
+    <button class="bnav-btn" data-tab="formulas" onclick="App.switchTab('formulas')">
+      <span class="bnav-icon">📐</span><span>公式</span>
+    </button>
+    <button class="bnav-btn" data-tab="settings" onclick="App.switchTab('settings')">
+      <span class="bnav-icon">⚙️</span><span>設定</span>
+    </button>
+  </nav>
+
+  <!-- Add / Edit Mistake Modal -->
+  <div id="mistake-modal" class="modal-backdrop no-print" onclick="if(event.target===this)App.closeMistakeModal()">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <h3 id="mistake-modal-title">➕ 新增錯題</h3>
+        <button class="icon-btn" onclick="App.closeMistakeModal()">✕</button>
+      </div>
+      <form id="mistake-form" onsubmit="App.submitMistakeForm(event)">
+        <input type="hidden" id="mf-id" />
+
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="mf-subject">科目</label>
+            <select id="mf-subject" onchange="App.onFormSubjectChange()"></select>
+          </div>
+          <div class="form-group">
+            <label for="mf-grade">年級學期</label>
+            <select id="mf-grade" onchange="App.onFormGradeChange()"></select>
+          </div>
+          <div class="form-group">
+            <label for="mf-difficulty">難度等級</label>
+            <select id="mf-difficulty">
+              <option value="基礎">基礎</option>
+              <option value="進階" selected>進階</option>
+              <option value="會考挑戰">會考挑戰</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="mf-chapter">115學年度 對應單元</label>
+            <select id="mf-chapter"></select>
+          </div>
+          <div class="form-group">
+            <label for="mf-publisher">教科書版本</label>
+            <select id="mf-publisher">
+              <option value="hanlin">📘 翰林版</option>
+              <option value="kanghsuan">📗 康軒版</option>
+              <option value="nanyi">📙 南一版</option>
+              <option value="common">📚 三版通用</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="mf-exam-term">段考範圍</label>
+            <select id="mf-exam-term">
+              <option value="exam1">第一次段考</option>
+              <option value="exam2">第二次段考</option>
+              <option value="exam3">第三次段考</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Quick Symbol Insertion Bar -->
+        <div class="symbol-bar-wrap">
+          <span class="symbol-bar-label">數理符號快輸入（點選插入目前游標處）：</span>
+          <div id="symbol-bar" class="symbol-bar"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="mf-question">題目內容 *</label>
+          <textarea id="mf-question" rows="3" required placeholder="請輸入題目文字，或下方上傳考卷拍照圖檔..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>📷 題目／考卷照片（選填，自動壓縮省空間）</label>
+          <div class="photo-upload-row">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              上傳或拍照
+              <input type="file" id="mf-photo-input" accept="image/*" style="display:none;" onchange="App.handleMistakePhoto(event)" />
+            </label>
+            <button type="button" id="mf-photo-clear" class="btn btn-ghost btn-sm" style="display:none;" onclick="App.clearMistakePhoto()">移除圖片</button>
+          </div>
+          <div id="mf-photo-preview" class="photo-preview"></div>
+        </div>
+
+        <div class="form-group">
+          <label>題型設定</label>
+          <div class="radio-row">
+            <label class="radio-chip"><input type="radio" name="mf-qtype" value="mcq" checked onchange="App.toggleFormQType()" /> 四選一選擇題（可納入互動測驗）</label>
+            <label class="radio-chip"><input type="radio" name="mf-qtype" value="open" onchange="App.toggleFormQType()" /> 非選／計算題</label>
+          </div>
+        </div>
+
+        <div id="mf-mcq-box" class="mcq-box">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="mf-opt-0">選項 A</label>
+              <input type="text" id="mf-opt-0" placeholder="選項 A 內容" />
+            </div>
+            <div class="form-group">
+              <label for="mf-opt-1">選項 B</label>
+              <input type="text" id="mf-opt-1" placeholder="選項 B 內容" />
+            </div>
+            <div class="form-group">
+              <label for="mf-opt-2">選項 C</label>
+              <input type="text" id="mf-opt-2" placeholder="選項 C 內容" />
+            </div>
+            <div class="form-group">
+              <label for="mf-opt-3">選項 D</label>
+              <input type="text" id="mf-opt-3" placeholder="選項 D 內容" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="mf-answer">正確選項</label>
+            <select id="mf-answer">
+              <option value="0">選項 A</option>
+              <option value="1">選項 B</option>
+              <option value="2">選項 C</option>
+              <option value="3">選項 D</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mf-open-box" class="form-group" style="display:none;">
+          <label for="mf-answer-text">正確答案</label>
+          <input type="text" id="mf-answer-text" placeholder="例如：x = 14 或 2.7 g/cm³" />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="mf-formula">核心公式／定理（選填）</label>
+            <input type="text" id="mf-formula" placeholder="例如：D = M / V 或 a² + b² = c²" />
+          </div>
+          <div class="form-group">
+            <label for="mf-trap">常見陷阱提醒（選填）</label>
+            <input type="text" id="mf-trap" placeholder="例如：忘記把 g 換成 kg、負號忘記變號" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="mf-solution">詳細解題步驟 *</label>
+          <textarea id="mf-solution" rows="3" required placeholder="寫下關鍵算式與解題思維，日後回刷一眼看懂！"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>錯因診斷標籤（可複選）</label>
+          <div id="mf-error-tags" class="tag-picker"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="mf-note">我的訂正筆記（選填）</label>
+          <input type="text" id="mf-note" placeholder="寫給未來自己的提醒，例如：段考前一定要再算一次！" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="App.closeMistakeModal()">取消</button>
+          <button type="submit" class="btn btn-primary">💾 儲存錯題</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scratchpad Modal -->
+  <div id="scratchpad-modal" class="modal-backdrop no-print" onclick="if(event.target===this)Scratchpad.closeModal()">
+    <div class="modal-panel modal-lg scratchpad-panel">
+      <div class="modal-header">
+        <h3>✍️ 手寫計算草稿板（支援滑鼠／觸控／Apple Pencil）</h3>
+        <button class="icon-btn" onclick="Scratchpad.closeModal()">✕</button>
+      </div>
+      <div class="scratchpad-toolbar">
+        <button class="pen-swatch active" style="background:#1e293b;" onclick="App.selectPen(this, '#1e293b')" title="深黑筆"></button>
+        <button class="pen-swatch" style="background:#2563eb;" onclick="App.selectPen(this, '#2563eb')" title="藍筆"></button>
+        <button class="pen-swatch" style="background:#dc2626;" onclick="App.selectPen(this, '#dc2626')" title="紅筆"></button>
+        <button class="pen-swatch" style="background:#0d9488;" onclick="App.selectPen(this, '#0d9488')" title="綠筆"></button>
+        <button id="eraser-btn" class="btn btn-outline btn-sm" onclick="App.toggleEraser()">🧽 橡皮擦</button>
+        <button class="btn btn-outline btn-sm" onclick="Scratchpad.undo()">↩️ 復原</button>
+        <button class="btn btn-outline btn-sm" onclick="Scratchpad.clear()">🗑️ 清空</button>
+      </div>
+      <div class="scratchpad-canvas-wrap">
+        <canvas id="scratchpad-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAN & PWA Modal -->
+  <div id="lan-modal" class="modal-backdrop no-print" onclick="if(event.target===this)App.closeLanModal()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3>📱 手機／平板連線與離線安裝指南</h3>
+        <button class="icon-btn" onclick="App.closeLanModal()">✕</button>
+      </div>
+      <div class="lan-box">
+        <div class="lan-box-label">🌐 在同一 Wi-Fi 下，用手機或 iPad 瀏覽器開啟：</div>
+        <div class="lan-url-row">
+          <code id="lan-url-text">載入區域網路網址中...</code>
+          <button class="btn btn-primary btn-sm" onclick="App.copyLanUrl()">複製</button>
+        </div>
+      </div>
+      <ol class="lan-guide-list">
+        <li><strong>iPhone / iPad（Safari 全螢幕 PWA）：</strong>開啟上方網址 → 點選「分享 (⬆️)」→「加入主畫面」→ 完成！支援離線刷題與 Apple Pencil 草稿計算。</li>
+        <li><strong>Android 手機 / 平板（Chrome）：</strong>開啟上方網址 → 右上角「⋮」→「安裝應用程式 / 加到主畫面」。</li>
+        <li><strong>資料同步說明：</strong>透過本機伺服器連線時，錯題本會自動儲存在電腦端 <code>user_math_science_data.json</code>，亦可於「設定與課綱」隨時匯出 JSON 備份。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="image-modal" class="modal-backdrop no-print" onclick="this.classList.remove('open')">
+    <div class="modal-panel" style="max-width:900px;text-align:center;">
+      <img id="lightbox-img" src="" alt="題目照片放大檢視" style="max-width:100%;max-height:80vh;border-radius:10px;" />
+    </div>
+  </div>
+
+  <!-- Printable Worksheet Area -->
+  <section id="print-area" class="print-only"></section>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container no-print"></div>
+
+  <!-- Scripts -->
+  <script src="data/curriculum_115.js"></script>
+  <script src="data/question_bank_math.js"></script>
+  <script src="data/question_bank_science.js"></script>
+  <script src="data/question_bank_publishers.js"></script>
+  <script src="data/question_bank_math_extra.js"></script>
+  <script src="data/question_bank_science_extra.js"></script>
+  <script src="js/question_generator.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/scratchpad.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

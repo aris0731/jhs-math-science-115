@@ -1,0 +1,19 @@
+# Python & PyInstaller build outputs
+__pycache__/
+*.pyc
+build/
+dist/
+*.exe
+*.spec
+
+# User personal local data
+user_math_science_data.json
+user_math_science_data.json.tmp
+
+# Xcode & iOS build outputs
+ios/MathScience115.xcodeproj/
+ios/build/
+ios/web/
+ipa_out/
+*.ipa
+.DS_Store
